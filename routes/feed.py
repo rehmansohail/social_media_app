@@ -32,11 +32,24 @@ def feed(
         posts = session.exec(select(Post).where(Post.user_id.in_(people_followed)).order_by(Post.created_at.desc()).limit(limit).offset(offset)).all()
         
     feed=[]
+    
+    user_ids = [post.user_id for post in posts]
+    users = session.exec(select(User).where(User.user_id.in_(user_ids))).all()
+    users_map = {user.user_id: user.user_name for user in users}
+    
+    post_ids = [post.post_id for post in posts]
+    like_counts = session.exec(
+        select(Like.post_id, func.count().label("count"))
+        .where(Like.post_id.in_(post_ids))
+        .group_by(Like.post_id)
+    ).all()
+    likes_map = {post_id: count for post_id, count in like_counts}
+    
     for post in posts:
         output_post=PostCard(
         **post.model_dump(),
-        posted_by=session.exec(select(User).where(User.user_id==post.user_id)).first().user_name,
-        num_likes=session.exec(select(func.count()).where(Like.post_id == post.post_id)).one()
+        posted_by=users_map.get(post.user_id),
+        num_likes=likes_map.get(post.post_id,0)
         )
         feed.append(output_post)
     return feed
