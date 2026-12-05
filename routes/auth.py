@@ -13,9 +13,12 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 @router.post("/users/register",response_model=UserOutput)
 def register(user: UserInput,session: SessionDep):
-    existing_user=session.exec(select(User).where(User.email==user.email)).first()
-    if(existing_user is not None):
-        raise HTTPException(status_code=400, detail="User already exists. Log in")
+    existing_username=session.exec(select(User).where(User.user_name==user.user_name)).first()
+    if existing_username is not None:
+        raise HTTPException(status_code=400, detail="Username already exists")
+    existing_email=session.exec(select(User).where(User.email==user.email)).first()
+    if existing_email is not None:
+        raise HTTPException(status_code=400, detail="Email already in use")
     hashed_password = hashPassword(user.password)
     db_user=User(
         user_name=user.user_name,

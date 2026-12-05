@@ -9,6 +9,7 @@ from routes.likes import router as like_router
 from routes.follows import router as follow_router
 from routes.users import router as user_router
 from routes.feed import router as feed_router
+from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -16,6 +17,16 @@ async def lifespan(app: FastAPI):
     yield
 
 app= FastAPI(lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
